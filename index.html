@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Español con Annika · Mesa de Trabajo</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/refresh.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Menu Bar: Programa, Menú de Lecciones, Contador de Progreso y Modo Enfoque -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-text">
+            <span class="brand-title">Español con Annika</span>
+          </div>
+        </div>
+
+        <div class="lesson-nav-group">
+          <button id="prevLessonBtn" class="icon-btn" title="Clase anterior" aria-label="Clase anterior">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+
+          <div class="lesson-menu-wrapper">
+            <button id="lessonMenuBtn" class="lesson-menu-trigger" aria-expanded="false" aria-controls="lessonMenuPopover">
+              <span class="status-dot" id="currentLessonDot"></span>
+              <span id="lessonMenuLabel">Diagnóstico inicial</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <!-- Dropdown / Menu Bar de todas las lecciones -->
+            <div id="lessonMenuPopover" class="lesson-popover hidden" role="dialog" aria-label="Todas las lecciones disponibles">
+              <div class="popover-header">
+                <div>
+                  <h3>Programa B1 → C1</h3>
+                  <p>Español · 2 sesiones/semana (60 min)</p>
+                </div>
+                <div class="notes-scope-switch" id="levelFilterSwitch" role="tablist" aria-label="Niveles del programa">
+                  <button class="scope-btn active" data-level="B1" role="tab" aria-selected="true">B1</button>
+                  <button class="scope-btn" data-level="B2" role="tab" aria-selected="false">B2</button>
+                  <button class="scope-btn" data-level="C1" role="tab" aria-selected="false">C1</button>
+                </div>
+              </div>
+              <div id="lessonListContainer" class="lesson-list"></div>
+            </div>
+          </div>
+
+          <button id="nextLessonBtn" class="icon-btn" title="Siguiente clase" aria-label="Siguiente clase">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <!-- Separación de vista: Alumna vs. Profesor -->
+        <div class="notes-scope-switch" id="roleViewSwitch" role="tablist" aria-label="Vista de contenido">
+          <button class="scope-btn active" data-role="student" role="tab" aria-selected="true" title="Muestra solo instrucciones, textos y actividades para Annika">Alumna</button>
+          <button class="scope-btn" data-role="teacher" role="tab" aria-selected="false" title="Muestra guía docente, guiones, rúbricas y registro del profesor">Profesor</button>
+        </div>
+
+        <!-- Contador de progreso -->
+        <div class="progress-widget" aria-label="Contador de progreso">
+          <div class="progress-meta">
+            <span class="progress-label">Progreso</span>
+            <strong id="progressText">0 / 12 · 0%</strong>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="progressTrack">
+            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button id="toggleCompleteBtn" class="pill-btn complete-btn" title="Marcar unidad como consolidada">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="completeBtnLabel">Consolidar</span>
+        </button>
+
+        <button id="focusModeBtn" class="pill-btn focus-btn" title="Reducir elementos laterales para evitar distracciones">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/></svg>
+          <span id="focusBtnLabel">Modo calma</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Section Workspace: Izquierda (Pantallas), Centro (Mesa de trabajo), Derecha (Notas) -->
+    <main class="workspace-grid">
+      <!-- SECCIÓN IZQUIERDA: Pantallas de videollamada -->
+      <aside class="panel video-panel" aria-label="Pantallas de clase a distancia">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="live-dot" aria-hidden="true"></span>
+            <h2>Clase en vivo</h2>
+          </div>
+          <div class="timer-pill" title="Temporizador de sesión (60 min)">
+            <span id="sessionTimer">00:00</span>
+            <button id="timerToggleBtn" class="micro-btn" aria-label="Iniciar o pausar temporizador" title="Iniciar / Pausar">▶</button>
+            <button id="timerResetBtn" class="micro-btn" aria-label="Reiniciar temporizador" title="Reiniciar">↺</button>
+          </div>
+        </div>
+
+        <div class="video-stack">
+          <!-- Pantalla de Annika (Estudiante) -->
+          <div class="video-card student-tile">
+            <div class="video-stage">
+              <div class="avatar-presence anni-presence">
+                <div class="avatar-ring">
+                  <span>A</span>
+                </div>
+                <p class="presence-status" id="anniStatusText">En espera de conexión</p>
+              </div>
+              <div class="video-badge-row">
+                <span class="name-chip">
+                  <span class="dot dot-green"></span>
+                  Annika · Estudiante
+                </span>
+                <span class="signal-chip" title="Conexión estable">HD</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pantalla del Profesor (Cámara local real o avatar limpio) -->
+          <div class="video-card teacher-tile">
+            <div class="video-stage">
+              <video id="teacherVideo" autoplay muted playsinline class="hidden"></video>
+              <div id="teacherPlaceholder" class="avatar-presence teacher-presence">
+                <div class="avatar-ring teacher-ring">
+                  <span>P</span>
+                </div>
+                <p class="presence-status">Cámara en pausa</p>
+              </div>
+              <div class="video-badge-row">
+                <span class="name-chip">
+                  <span class="dot dot-blue"></span>
+                  Imer · Profesor 
+                </span>
+                <span id="micBadge" class="signal-chip muted">Mic apagado</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="video-controls">
+          <button id="toggleCamBtn" class="control-pill" title="Activar o desactivar tu cámara web">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>
+            <span id="camBtnText">Cámara</span>
+          </button>
+          <button id="toggleMicBtn" class="control-pill" title="Activar o silenciar micrófono">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            <span id="micBtnText">Micrófono</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- SECCIÓN CENTRAL: Mesa de Trabajo -->
+      <section class="panel mesa-panel" aria-label="Mesa de trabajo principal">
+        <div class="mesa-header">
+          <div class="lesson-heading">
+            <div class="lesson-tags">
+              <span id="lessonWeekBadge" class="tag-pill tag-orange">Diagnóstico inicial</span>
+              <span id="lessonLevelBadge" class="tag-pill tag-neutral">Pendiente de currículo</span>
+              <span id="lessonDurationBadge" class="tag-pill tag-neutral">60 min</span>
+            </div>
+            <h1 id="lessonTitle">Evaluación diagnóstica inicial</h1>
+            <p id="lessonObjective" class="lesson-objective">...</p>
+          </div>
+
+          <div class="mode-switcher" role="tablist" aria-label="Modo de mesa de trabajo">
+            <button class="mode-tab active" data-mode="lesson" role="tab" aria-selected="true">Unidad</button>
+            <button class="mode-tab" data-mode="board" role="tab" aria-selected="false">Pizarra</button>
+            <button class="mode-tab" data-mode="practice" role="tab" aria-selected="false">Evaluación</button>
+          </div>
+        </div>
+
+        <!-- MODO 1: Componentes obligatorios de la unidad (un bloque a la vez) -->
+        <div id="modeLesson" class="mesa-body active">
+          <div class="step-bar">
+            <div id="componentPillsContainer" class="step-pills compact-pills" aria-label="Navegación de componentes"></div>
+            <button id="viewAllToggle" class="text-btn" title="Alternar entre un componente a la vez o vista completa">Ver todo</button>
+          </div>
+
+          <div id="lessonContentStage" class="lesson-stage"></div>
+
+          <div class="stage-footer">
+            <button id="prevStepBtn" class="soft-btn">← Paso anterior</button>
+            <div class="ai-cue">
+              <span class="dot dot-yellow"></span>
+              <span>Un bloque a la vez para mantener el enfoque de Annika</span>
+            </div>
+            <button id="nextStepBtn" class="primary-btn">Siguiente paso →</button>
+          </div>
+        </div>
+
+        <!-- MODO 2: Pizarra Interactiva -->
+        <div id="modeBoard" class="mesa-body hidden">
+          <div class="board-toolbar">
+            <div class="color-palette" aria-label="Colores de aprendizaje">
+              <button class="color-swatch active" data-color="#007AFF" title="Azul · Enfoque" style="--swatch:#007AFF"></button>
+              <button class="color-swatch" data-color="#FF9500" title="Naranja · Energía" style="--swatch:#FF9500"></button>
+              <button class="color-swatch" data-color="#34C759" title="Verde · Acierto" style="--swatch:#34C759"></button>
+              <button class="color-swatch" data-color="#FFCC00" title="Amarillo · Destacar" style="--swatch:#FFCC00"></button>
+              <button class="color-swatch" data-color="#FF3B30" title="Rojo · Corrección" style="--swatch:#FF3B30"></button>
+              <button class="color-swatch" data-color="#1D1D1F" title="Oscuro · Texto" style="--swatch:#1D1D1F"></button>
+            </div>
+
+            <div class="board-actions">
+              <button id="eraserBtn" class="tool-btn">Borrador</button>
+              <button id="addCardBtn" class="tool-btn">+ Tarjeta de texto</button>
+              <button id="clearBoardBtn" class="tool-btn danger-text">Limpiar</button>
+            </div>
+          </div>
+
+          <div class="board-canvas-wrap" id="boardContainer">
+            <canvas id="whiteboardCanvas"></canvas>
+            <div id="stickyLayer" class="sticky-layer"></div>
+          </div>
+        </div>
+
+        <!-- MODO 3: Práctica Interactiva -->
+        <div id="modePractice" class="mesa-body hidden">
+          <div id="practiceStage" class="practice-stage"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
