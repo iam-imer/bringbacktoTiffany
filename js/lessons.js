@@ -203,35 +203,35 @@ export const UNITS = [
   {
     id: 'B1-D',
     level: 'B1',
-    levelTitle: 'B1 · Consolidación',
+    levelTitle: 'B1',
     unitNumber: 0,
     kind: 'diagnostic',
-      codeLabel: 'B1 · Diagnóstico inicial',
+      codeLabel: 'B1',
     weeksLabel: 'Sesión inicial · Previo a Unidad 1',
     duration: '60 min',
     title: 'A ver, a ver...¿Cómo andamos en Español?',
-    summary: 'Tranqui, Anni 😉 no va a ser un examen. Es solo una pequeña actividad para saber en donde estamos y adaptar las clases a tu ritmo.',
+    summary: 'Tranqui Anni no va a ser un examen. Es solo una pequeña actividad para saber en donde estamos y adaptar las clases a tu ritmo 😉.',
     status: 'diagnostic-ready',
     sessions: [
       { number: 1, day: 'Diagnóstico', duration: '60 min', status: 'pending' }
     ],
     components: {
       learningObjectives: {
-        title: 'Introducción y objetivos del diagnóstico B1-D',
-        description: 'Evaluar de manera independiente el punto de partida real de Annika en Listening (25%), Speaking (25%), Reading (25%) y Writing (25%) sobre escala de 0 a 20 por competencia (mínimo de consolidación: 75% = 15/20), registrando la pronunciación como dimensión transversal.',
+        title: 'Introducción y objetivos del diagnóstico',
+        description: 'Evaluar de manera independiente el punto de partida real de Annika en Listening (25%), Speaking (25%), Reading (25%) y Writing (25%), evaluación basada en la escala del 100%',
         items: [
-          { tag: 'Alumna', text: 'Annika · Nivel de partida B1 inicial · Idioma nativo: alemán (apoyo auxiliar en inglés).', color: 'blue' },
-          { tag: 'Variedad', text: 'Español mexicano contemporáneo · Modalidad a distancia.', color: 'green' },
-          { tag: 'Objetivos específicos', text: 'Comprender conversaciones y textos, narrar experiencias, expresar opiniones y redactar mensajes adecuados al propósito.', color: 'orange' }
+          { tag: 'Alumna', text: 'Annika · Nivel de inicio B1 · Idioma nativo: alemán (apoyo auxiliar en inglés).', color: 'blue' },
+          { tag: 'Variedad', text: 'Español de México', color: 'green' },
+          { tag: 'Objetivos específicos', text: 'Comprender conversaciones y textos, narrar experiencias, expresar opiniones y sentimientos.', color: 'orange' }
         ],
-        note: 'La puntuación global no debe ocultar ninguna competencia por debajo del 75% (15/20).'
+        note: 'El objetivo de esta evaluación es conocer el nivel actual de Annika.'
       },
       grammar: null,
       vocabulary: null,
       listening: {
         kind: 'diagnostic-listening',
         title: 'Listening · Comprensión auditiva (25% · 0–20 pts)',
-        instructions: 'Espacio reservado para las instrucciones al estudiante y las preguntas de comprensión auditiva de B1-D.',
+        instructions: 'Espacio reservado para las instrucciones al estudiante y las preguntas de comprensión auditiva de B1.',
         audioUrl: null,
         questions: [],
         pendingContentNote: 'Falta incorporar el guion oficial de audio, el archivo/estímulo auditivo y las preguntas de Listening de B1-D.',
@@ -326,7 +326,7 @@ export const B1D_CONTENT = {
         "script": "El mes pasado, Ximena hizo una escapada a Chapala con su hermana. Antes de salir, organizó el sábado casi minuto a minuto: querían caminar por el centro, comer cerca del malecón y tomar café antes de volver. En el camino armó una playlist con algunos temas de Avicii; a su hermana le dio risa que hasta la música estuviera en su plan.\n\nLa mañana salió como esperaban. Después de comer, el cielo se nubló y cayó un aguacero. Tuvieron que guardar el mapa y buscar dónde cubrirse. Cerca encontraron un museo pequeño que no estaba en sus planes. Entraron para esperar a que pasara la lluvia y vieron una muestra de fotografías de Chapala de otras épocas. A Andrés le llamó la atención cómo cambiaba la vida junto al lago: en algunas imágenes había mucha gente y en otras, casi nadie.\n\nCuando dejó de llover, ya no daba tiempo de hacer todo lo que habían planeado. Volvieron con calma y se detuvieron por un café. Andrés había salido convencido de que una buena excursión dependía de seguir el itinerario. Al regresar, lo que más recordaba era la visita inesperada y las cosas que descubrieron sin buscarlas. Desde entonces intenta dejar un espacio libre cuando organiza un viaje."
       },
       {
-        "title": "Audio 2. Una conversación sobre idiomas",
+        "title": "Audio 2. Guadalajara, la perla Tapatía.",
         "questions": [
           "¿Qué le resultaba difícil a la estudiante cuando escuchaba español?",
           "¿Qué forma de practicar le propuso el profesor?",
@@ -334,7 +334,7 @@ export const B1D_CONTENT = {
           "¿Qué diferencia explicó el profesor entre conocer una regla y conversar?",
           "¿Qué plan acordaron para practicar cada semana?"
         ],
-        "script": "Después de una clase de español, una estudiante contó que entendía bastante al leer, pero que se perdía cuando alguien hablaba rápido. Reconocía muchas palabras por separado; lo difícil era escuchar dónde terminaba una y empezaba la siguiente. El profesor le propuso una forma de practicar: escuchar un audio corto dos veces, intentar captar primero de qué trataba y después elegir una frase completa para revisarla.\n\nLa idea no era copiar cada palabra. Bastaba con anotar una expresión que la estudiante no conociera o notar qué palabras se unían al hablar. También hablaron de la gramática. Saber una regla ayuda a construir una frase, pero no siempre permite usarla a tiempo cuando la conversación continúa.\n\nAl final, los dos acordaron reunirse una vez por semana para hablar sin escribir todas las respuestas de antemano. Cada vez escogerían un tema distinto: viajes, música o películas. Si algo no se entendía, lo apuntarían para comentarlo al terminar, en vez de interrumpir cada pocos segundos. Así podrían escuchar y hablar con más naturalidad."
+        "script": "Guadalajara es la capital de Jalisco y el corazón cultural del occidente de México. Es una ciudad conocida por su arquitectura de piedra rosada, sus plazas llenas de árboles y una identidad muy fuerte y llena de vida.\n\nSu apodo, La Perla Tapatia, reúne dos ideas: ''perla'' evoca belleza y prestigio, mientras que ''tapatía'' es el gentilicio popular de Guadalajara.\n\nA la Perla Tapatia la definen sus símbolos más famosos en el mundo: la música del mariachi, que nacio en esta tierra, y el tequila, que viene de los campos de agave que rodean la región. Pero tambien la define su vida diaria: la tradición de desayunar unos buenos tacos de birria, las artesanías de Tlaquepaque y Tonalá, y el ambiente moderno y creativo de las casas antiguas de la Colonia Americana.\n\nLa personalidad de Guadalajara se nota sobre todo en la amabilidad y el trato cercano de su gente. Y pos supuesto, en la gran pasión por el fútbol que divide a la ciudad cada fin de semana: el orgullo de apoyar a las Chivas o la fidelidad de ser fanático del Atlas.\n\nTradicional pero moderna, intensa pero muy amigable. Guadalajara no es solo un lugar para visitar: es una ciudad que se disfruta en cada comida, en cada calle y en cada sonrisa de quienes viven ahí."
       }
     ],
     "key": "Pregunta · Respuesta esperada\n1 · Ximena viajó a Chapala con su hermana.\n2 · Caminar por el centro, comer cerca del malecón y tomar café antes de volver.\n3 · Empezó a llover fuerte después de comer.\n4 · Un museo pequeño con una muestra de fotografías de Chapala de otras épocas.\n5 · La visita inesperada y las cosas que descubrieron sin buscarlas.\n\nPregunta · Respuesta esperada\n6 · Se perdía cuando alguien hablaba rápido y le costaba reconocer dónde terminaba una palabra y empezaba la siguiente.\n7 · Escuchar el audio dos veces: primero captar el tema general y luego elegir una frase completa para revisarla.\n8 · Una expresión que no conociera y/o notar qué palabras se unían al hablar.\n9 · Conocer una regla ayuda a construir frases, pero no asegura que se pueda usar a tiempo durante una conversación.\n10 · Reunirse una vez por semana, escoger un tema distinto, hablar sin preparar todas las respuestas y dejar las dudas para comentarlas al final.\n\n---",

@@ -199,7 +199,7 @@ function renderTopBar() {
   const doneCount = b1Units.filter((u) => state.consolidatedIds.includes(u.id)).length;
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
-  document.getElementById('lessonMenuLabel').textContent = unit.codeLabel;
+  document.getElementById('lessonMenuLabel').textContent = unit.kind === 'diagnostic' ? 'Diagnóstico' : unit.codeLabel;
   const dot = document.getElementById('currentLessonDot');
   dot.style.background =
     unit.kind === 'diagnostic'
@@ -332,11 +332,7 @@ function renderMesa() {
   weekBadge.className = `tag-pill ${unit.kind === 'diagnostic' ? 'tag-orange' : 'tag-blue'}`;
 
   const statusBadge = document.getElementById('lessonLevelBadge');
-  if (unit.kind === 'diagnostic') {
-    statusBadge.textContent = isTeacherView() ? `${unit.levelTitle} · Vista Profesor` : `${unit.levelTitle} · Vista Alumna`;
-  } else {
-    statusBadge.textContent = unit.status === 'pending' ? `${unit.levelTitle} · Pendiente` : unit.levelTitle;
-  }
+  statusBadge.textContent = isTeacherView() ? 'Vista Profesor' : 'Vista Alumna';
 
   document.getElementById('lessonDurationBadge').textContent = unit.duration;
   document.getElementById('lessonTitle').textContent = unit.title;
@@ -738,7 +734,7 @@ function renderB1DComponent(unit, key, def, evalData) {
       content += '<section class="practice-card"><h3 class="grammar-title">' + escapeHtml(passage.title) + '</h3>';
       if (key === 'reading') content += paragraph(passage.text);
       if (key === 'listening') {
-        content += '<p class="grammar-rule">El profesor leerá el guion dos veces. Si hay una grabación disponible, puede utilizarla durante la sesión.</p>';
+        content += '<p class="grammar-rule">El profesor leerá el guion dos veces.</p>';
         if (teacher) content += teacherBox('Guion para el profesor', passage.script);
       }
       passage.questions.forEach((question, index) => {
@@ -1007,12 +1003,12 @@ function renderEvaluationStage(unit) {
       <!-- Pronunciación como dimensión transversal (no quinta competencia) -->
       <div class="transversal-card">
         <div class="eval-controls-row">
-          <span class="card-kicker"><span class="dot dot-red"></span>Pronunciación · Dimensión transversal (no suma al 25% × 4)</span>
+          <span class="card-kicker"><span class="dot dot-red"></span>Pronunciación</span>
           <select id="pronunciationIntelligibility" class="diagnostic-select" style="width:auto;" aria-label="Nivel de inteligibilidad">
             <option value="" ${!evalData.pronunciation.intelligibility ? 'selected' : ''}>Inteligibilidad: Pendiente</option>
-            <option value="Alta inteligibilidad" ${evalData.pronunciation.intelligibility === 'Alta inteligibilidad' ? 'selected' : ''}>Alta inteligibilidad</option>
-            <option value="Inteligible con esfuerzo" ${evalData.pronunciation.intelligibility === 'Inteligible con esfuerzo' ? 'selected' : ''}>Inteligible con esfuerzo</option>
-            <option value="Requiere intervención prioritaria" ${evalData.pronunciation.intelligibility === 'Requiere intervención prioritaria' ? 'selected' : ''}>Requiere intervención prioritaria</option>
+            <option value="Alta comprensión" ${evalData.pronunciation.intelligibility === 'Alta comprensión' ? 'selected' : ''}>Alta comprensión</option>
+            <option value="Compresión con esfuerzo" ${evalData.pronunciation.intelligibility === 'Comprensión con esfuerzo' ? 'selected' : ''}>Comprensión con esfuerzo</option>
+            <option value="Requiere ayuda" ${evalData.pronunciation.intelligibility === 'Requiere ayuda' ? 'selected' : ''}>Requiere ayuda</option>
           </select>
         </div>
         <div class="field-stack">

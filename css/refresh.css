@@ -100,8 +100,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .step-bar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 0; border-top: 1px solid #edf0f1; }
 .step-pills { display: grid; flex: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: 8px; }
 .component-card { height: 30px; min-height: 30px; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 5px; padding: 3px 7px; border: 1px solid var(--component-accent, #526b76); border-radius: 9px; background: var(--component-accent, #526b76); color: #fff; text-align: left; cursor: pointer; }
-.component-card { position: relative; padding-left: 11px; }
-.component-card::before { position: absolute; top: 6px; bottom: 6px; left: 5px; width: 3px; border-radius: 4px; background: #fff; content: ''; opacity: .8; }
 .component-card[data-component="learningObjectives"] { --component-accent: #c84a00; }
 .component-card[data-component="grammar"] { --component-accent: #155fa8; }
 .component-card[data-component="vocabulary"] { --component-accent: #237544; }
