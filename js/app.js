@@ -28,9 +28,21 @@ const DEFAULT_STATE = {
 let state = loadState();
 
 // Media & Timer runtime state
-let mediaStream = null;
+let cameraStream = null;
+let microphoneStream = null;
 let camOn = false;
 let micOn = false;
+let peerConnection = null;
+let remoteStream = null;
+let mediaSenders = { audio: null, video: null };
+let roomCode = '';
+let localPeerId = '';
+let remotePeerId = '';
+let pollTimer = null;
+let lastSignalSequence = 0;
+let offerStartedFor = '';
+let pendingIceCandidates = [];
+let mediaError = '';
 let timerSeconds = 0;
 let timerInterval = null;
 
@@ -75,6 +87,102 @@ function isTeacherView() {
   return state.viewerRole === 'teacher';
 }
 
+function signalingUrl(path) {
+  return `${String(window.ANNI_SIGNALING_URL || window.location.origin).replace(/\/$/, '')}${path}`;
+}
+
+async function signalingRequest(path, options = {}) {
+  const response = await fetch(signalingUrl(path), {
+    ...options,
+    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `Error de conexión (${response.status}).`);
+  return data;
+}
+
+function setCallStatus(message, status = '') {
+  const el = document.getElementById('callStatus');
+  if (!el) return;
+  el.textContent = message;
+  el.dataset.state = status;
+}
+
+function showMediaError(kind, error) {
+  const name = error?.name || 'Error';
+  let detail = '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+    detail = 'El navegador o el sistema bloqueó el permiso. Revisa Cámara/Micrófono en los permisos del sitio y en los ajustes del sistema.';
+  } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    detail = 'No se encontró un dispositivo disponible.';
+  } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+    detail = 'El dispositivo está ocupado o el sistema no permitió abrirlo. Cierra otras apps que lo estén usando e inténtalo otra vez.';
+  } else if (name === 'OverconstrainedError') {
+    detail = 'El dispositivo no cumple la configuración solicitada.';
+  } else {
+    detail = error?.message || 'Revisa los permisos del navegador y vuelve a intentar.';
+  }
+  mediaError = `${kind}: ${detail} (${name})`;
+  setCallStatus(mediaError, 'error');
+}
+
+function syncPeerTracks() {
+  if (!peerConnection) return;
+  const audioTrack = micOn ? microphoneStream?.getAudioTracks()[0] || null : null;
+  const videoTrack = camOn ? cameraStream?.getVideoTracks()[0] || null : null;
+  mediaSenders.audio?.replaceTrack(audioTrack).catch(() => {});
+  mediaSenders.video?.replaceTrack(videoTrack).catch(() => {});
+}
+
+function syncMediaView() {
+  const studentView = !isTeacherView();
+  const localVideo = document.getElementById(studentView ? 'studentVideo' : 'teacherVideo');
+  const remoteVideo = document.getElementById(studentView ? 'teacherVideo' : 'studentVideo');
+  const localPlaceholder = document.getElementById(studentView ? 'anniPlaceholder' : 'teacherPlaceholder');
+  const remotePlaceholder = document.getElementById(studentView ? 'teacherPlaceholder' : 'anniPlaceholder');
+  const localMicBadge = document.getElementById(studentView ? 'studentMicBadge' : 'micBadge');
+  const remoteMicBadge = document.getElementById(studentView ? 'micBadge' : 'studentMicBadge');
+  const remoteAudio = document.getElementById('remoteAudio');
+  const localStatus = localPlaceholder.querySelector('.presence-status');
+  const remoteStatus = remotePlaceholder.querySelector('.presence-status');
+
+  const remoteHasVideo = Boolean(remoteStream?.getVideoTracks().some((track) => track.readyState === 'live' && !track.muted));
+  remoteVideo.srcObject = remoteHasVideo ? remoteStream : null;
+  remoteAudio.srcObject = remoteStream?.getAudioTracks().length ? remoteStream : null;
+  remoteVideo.classList.toggle('hidden', !remoteHasVideo);
+  remotePlaceholder.classList.toggle('hidden', remoteHasVideo);
+  remoteStatus.textContent = remotePeerId ? (remoteHasVideo ? 'Cámara conectada' : 'En la sala · Cámara apagada') : 'En espera de conexión';
+
+  if (camOn && cameraStream) {
+    localVideo.srcObject = cameraStream;
+    localVideo.classList.remove('hidden');
+    localPlaceholder.classList.add('hidden');
+  } else {
+    localVideo.srcObject = null;
+    localVideo.classList.add('hidden');
+    localPlaceholder.classList.remove('hidden');
+    localStatus.textContent = 'Cámara en pausa';
+  }
+
+  localMicBadge.textContent = micOn ? 'Mic activo' : 'Mic apagado';
+  localMicBadge.classList.toggle('muted', !micOn);
+  const remoteHasAudio = Boolean(remoteStream?.getAudioTracks().some((track) => track.readyState === 'live' && !track.muted));
+  remoteMicBadge.textContent = remoteHasAudio ? 'Mic conectado' : (remotePeerId ? 'Mic apagado' : 'Sin conexión');
+  remoteMicBadge.classList.toggle('muted', !remoteHasAudio);
+
+  const camBtnText = document.getElementById('camBtnText');
+  const micBtnText = document.getElementById('micBtnText');
+  const camBtn = document.getElementById('toggleCamBtn');
+  const micBtn = document.getElementById('toggleMicBtn');
+  camBtn.classList.toggle('active', camOn);
+  micBtn.classList.toggle('active', micOn);
+  camBtnText.textContent = camOn ? 'Cámara activa' : 'Cámara';
+  micBtnText.textContent = micOn ? 'Mic activo' : 'Micrófono';
+  camBtn.title = camOn ? 'Desactivar tu cámara' : 'Activar tu cámara';
+  micBtn.title = micOn ? 'Silenciar tu micrófono' : 'Activar tu micrófono';
+  syncPeerTracks();
+}
+
 function getVisibleComponentDefs() {
   if (isTeacherView()) return COMPONENT_DEFS;
   return COMPONENT_DEFS.filter((c) => c.key !== 'teacherGuide');
@@ -117,6 +225,7 @@ function renderTopBar() {
   appShell.classList.toggle('focus-mode', state.focusMode);
   appShell.classList.toggle('student-view', !isTeacherView());
   appShell.classList.toggle('teacher-view', isTeacherView());
+  syncMediaView();
   const cameraHeading = document.querySelector('.video-panel .panel-header h2');
   if (cameraHeading) cameraHeading.textContent = 'Cámaras de la sesión';
   const focusBtn = document.getElementById('focusModeBtn');
@@ -1145,6 +1254,191 @@ function addStickyCard() {
 // 4. LEFT PANEL: VIDEO & TIMER — SIN CAMBIOS
 // ==========================================
 
+function closePeerConnection() {
+  if (peerConnection) peerConnection.close();
+  peerConnection = null;
+  remoteStream = null;
+  mediaSenders = { audio: null, video: null };
+  remotePeerId = '';
+  offerStartedFor = '';
+  pendingIceCandidates = [];
+  syncMediaView();
+}
+
+async function postSignal(to, type, payload) {
+  return signalingRequest('/api/signal', {
+    method: 'POST',
+    body: JSON.stringify({ room: roomCode, from: localPeerId, to, type, payload })
+  });
+}
+
+async function createPeerConnection(peer) {
+  if (peerConnection && remotePeerId === peer.id) return;
+  closePeerConnection();
+  remotePeerId = peer.id;
+  pendingIceCandidates = [];
+  remoteStream = new MediaStream();
+  const iceConfig = await signalingRequest('/api/ice');
+  const pc = new RTCPeerConnection({ iceServers: iceConfig.iceServers });
+  peerConnection = pc;
+  mediaSenders.video = pc.addTransceiver('video', { direction: 'sendrecv' }).sender;
+  mediaSenders.audio = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
+  pc.ontrack = (event) => {
+    if (!remoteStream.getTracks().some((track) => track.id === event.track.id)) remoteStream.addTrack(event.track);
+    event.track.onended = () => {
+      remoteStream?.removeTrack(event.track);
+      syncMediaView();
+    };
+    event.track.onmute = syncMediaView;
+    event.track.onunmute = syncMediaView;
+    syncMediaView();
+    if (event.track.kind === 'audio') {
+      document.getElementById('remoteAudio').play().then(() => {
+        document.getElementById('enableCallAudioBtn').classList.add('hidden');
+      }).catch(() => {
+        document.getElementById('enableCallAudioBtn').classList.remove('hidden');
+        setCallStatus('La llamada está conectada. Activa el audio para escuchar.', 'error');
+      });
+    }
+  };
+  pc.onicecandidate = (event) => {
+    if (event.candidate && peerConnection === pc) postSignal(peer.id, 'ice', event.candidate.toJSON()).catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    if (peerConnection !== pc) return;
+    if (pc.connectionState === 'connected') setCallStatus('Videollamada conectada.', 'connected');
+    if (pc.connectionState === 'failed') setCallStatus('No se pudo completar la conexión. Esta red puede necesitar un servidor TURN.', 'error');
+    if (pc.connectionState === 'disconnected') setCallStatus('La conexión se interrumpió; intentando recuperarla…');
+  };
+  syncPeerTracks();
+
+  // Solo un navegador inicia la oferta; el otro responde cuando la recibe.
+  if (localPeerId.localeCompare(peer.id) < 0 && offerStartedFor !== peer.id) {
+    offerStartedFor = peer.id;
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await postSignal(peer.id, 'offer', pc.localDescription.toJSON());
+  }
+  syncMediaView();
+}
+
+async function handleSignal(message) {
+  if (!peerConnection || message.from !== remotePeerId) return;
+  const pc = peerConnection;
+  if (message.type === 'offer') {
+    await pc.setRemoteDescription(message.payload);
+    for (const candidate of pendingIceCandidates.splice(0)) await pc.addIceCandidate(candidate).catch(() => {});
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await postSignal(message.from, 'answer', pc.localDescription.toJSON());
+  } else if (message.type === 'answer' && !pc.currentRemoteDescription) {
+    await pc.setRemoteDescription(message.payload);
+    for (const candidate of pendingIceCandidates.splice(0)) await pc.addIceCandidate(candidate).catch(() => {});
+  } else if (message.type === 'ice' && message.payload) {
+    if (pc.remoteDescription) await pc.addIceCandidate(message.payload).catch(() => {});
+    else pendingIceCandidates.push(message.payload);
+  }
+}
+
+async function pollRoom() {
+  if (!roomCode || !localPeerId) return;
+  try {
+    const query = new URLSearchParams({ room: roomCode, peerId: localPeerId, after: String(lastSignalSequence) });
+    const result = await signalingRequest(`/api/poll?${query}`);
+    const peer = result.peers[0];
+    if (peer && (!peerConnection || remotePeerId !== peer.id)) await createPeerConnection(peer);
+    if (!peer && remotePeerId) closePeerConnection();
+    for (const message of result.messages) {
+      lastSignalSequence = Math.max(lastSignalSequence, message.seq);
+      try { await handleSignal(message); } catch (error) { setCallStatus(`Falló la negociación de video: ${error.message}`, 'error'); }
+    }
+    if (peer) {
+      const stateLabel = peerConnection?.connectionState === 'connected' ? 'Videollamada conectada.' : 'La otra persona entró. Preparando audio y video…';
+      if (!mediaError) setCallStatus(stateLabel, peerConnection?.connectionState === 'connected' ? 'connected' : '');
+    } else {
+      if (!mediaError) setCallStatus(`Sala ${roomCode} lista. Comparte el código para que se una la otra persona.`);
+    }
+  } catch (error) {
+    setCallStatus(error.message, 'error');
+    if (/se cerró/.test(error.message)) leaveRoom(false);
+  } finally {
+    if (roomCode) pollTimer = setTimeout(pollRoom, 1000);
+  }
+}
+
+function makeRoomCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const values = new Uint8Array(10);
+  crypto.getRandomValues(values);
+  return [...values].map((value) => alphabet[value % alphabet.length]).join('');
+}
+
+async function joinRoom(code) {
+  const normalized = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (normalized.length < 8 || normalized.length > 16) {
+    setCallStatus('El código debe tener entre 8 y 16 letras o números.', 'error');
+    return;
+  }
+  if (!window.isSecureContext) {
+    setCallStatus('El navegador bloquea cámara y micrófono porque esta página no usa HTTPS. Usa localhost para probar aquí o publica el sitio con HTTPS.', 'error');
+    return;
+  }
+  if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) {
+    setCallStatus('Este navegador no ofrece las funciones necesarias para una videollamada.', 'error');
+    return;
+  }
+  if (roomCode) await leaveRoom(false);
+  roomCode = normalized;
+  localPeerId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  lastSignalSequence = 0;
+  mediaError = '';
+  document.getElementById('callRoomCode').value = normalized;
+  document.getElementById('createRoomBtn').classList.add('hidden');
+  document.getElementById('joinRoomBtn').classList.add('hidden');
+  document.getElementById('copyRoomBtn').classList.remove('hidden');
+  document.getElementById('leaveRoomBtn').classList.remove('hidden');
+  try {
+    const result = await signalingRequest('/api/join', {
+      method: 'POST',
+      body: JSON.stringify({ room: roomCode, peerId: localPeerId, role: state.viewerRole })
+    });
+    setCallStatus(result.peers.length ? 'La otra persona ya está en la sala. Conectando…' : `Sala ${roomCode} creada. Comparte el código para que se una la otra persona.`);
+    if (result.peers.length) await createPeerConnection(result.peers[0]);
+    pollRoom();
+  } catch (error) {
+    roomCode = '';
+    localPeerId = '';
+    document.getElementById('createRoomBtn').classList.remove('hidden');
+    document.getElementById('joinRoomBtn').classList.remove('hidden');
+    document.getElementById('copyRoomBtn').classList.add('hidden');
+    document.getElementById('leaveRoomBtn').classList.add('hidden');
+    setCallStatus(`No se pudo entrar: ${error.message}`, 'error');
+  }
+}
+
+async function leaveRoom(showStatus = true) {
+  const oldRoom = roomCode;
+  const oldPeer = localPeerId;
+  roomCode = '';
+  localPeerId = '';
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = null;
+  closePeerConnection();
+  if (oldRoom && oldPeer) {
+    signalingRequest('/api/leave', { method: 'POST', body: JSON.stringify({ room: oldRoom, peerId: oldPeer }) }).catch(() => {});
+  }
+  cameraStream?.getTracks().forEach((track) => track.stop());
+  microphoneStream?.getTracks().forEach((track) => track.stop());
+  cameraStream = microphoneStream = null;
+  camOn = micOn = false;
+  document.getElementById('createRoomBtn').classList.remove('hidden');
+  document.getElementById('joinRoomBtn').classList.remove('hidden');
+  document.getElementById('copyRoomBtn').classList.add('hidden');
+  document.getElementById('leaveRoomBtn').classList.add('hidden');
+  syncMediaView();
+  if (showStatus) setCallStatus('Saliste de la sala.');
+}
+
 function setupVideoAndTimer() {
   const timerEl = document.getElementById('sessionTimer');
   const toggleTimerBtn = document.getElementById('timerToggleBtn');
@@ -1182,52 +1476,77 @@ function setupVideoAndTimer() {
 
   const camBtn = document.getElementById('toggleCamBtn');
   const micBtn = document.getElementById('toggleMicBtn');
-  const videoEl = document.getElementById('teacherVideo');
-  const placeholderEl = document.getElementById('teacherPlaceholder');
-  const micBadge = document.getElementById('micBadge');
 
   camBtn.addEventListener('click', async () => {
     if (!camOn) {
       try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: micOn });
-        videoEl.srcObject = mediaStream;
-        videoEl.classList.remove('hidden');
-        placeholderEl.classList.add('hidden');
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new DOMException('La página necesita HTTPS para acceder a la cámara.', 'SecurityError');
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         camOn = true;
-        camBtn.classList.add('active');
-        document.getElementById('camBtnText').textContent = 'Cámara activa';
-      } catch {
-        placeholderEl.querySelector('.presence-status').textContent = 'Sin acceso a cámara';
+        mediaError = '';
+        syncMediaView();
+        if (roomCode && peerConnection?.connectionState === 'connected') setCallStatus('Cámara activada y enviada a la otra persona.', 'connected');
+      } catch (error) {
+        const placeholderEl = document.getElementById(isTeacherView() ? 'teacherPlaceholder' : 'anniPlaceholder');
+        placeholderEl.querySelector('.presence-status').textContent = 'Cámara no disponible';
+        showMediaError('Cámara', error);
       }
     } else {
-      if (mediaStream) {
-        mediaStream.getVideoTracks().forEach((t) => t.stop());
-        if (!micOn) {
-          mediaStream = null;
-        }
-      }
-      videoEl.srcObject = null;
-      videoEl.classList.add('hidden');
-      placeholderEl.classList.remove('hidden');
-      placeholderEl.querySelector('.presence-status').textContent = 'Cámara en pausa';
+      cameraStream?.getTracks().forEach((track) => track.stop());
+      cameraStream = null;
       camOn = false;
-      camBtn.classList.remove('active');
-      document.getElementById('camBtnText').textContent = 'Cámara';
+      syncMediaView();
     }
   });
 
   micBtn.addEventListener('click', async () => {
-    micOn = !micOn;
-    micBtn.classList.toggle('active', micOn);
-    document.getElementById('micBtnText').textContent = micOn ? 'Mic activo' : 'Micrófono';
-    micBadge.textContent = micOn ? 'Mic activo' : 'Mic apagado';
-    micBadge.classList.toggle('muted', !micOn);
-
-    if (mediaStream) {
-      mediaStream.getAudioTracks().forEach((t) => {
-        t.enabled = micOn;
-      });
+    if (!micOn) {
+      try {
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new DOMException('La página necesita HTTPS para acceder al micrófono.', 'SecurityError');
+        microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        micOn = true;
+        mediaError = '';
+        if (roomCode && peerConnection?.connectionState === 'connected') setCallStatus('Micrófono activado y enviado a la otra persona.', 'connected');
+      } catch (error) {
+        const badge = document.getElementById(isTeacherView() ? 'micBadge' : 'studentMicBadge');
+        badge.textContent = 'Sin acceso';
+        showMediaError('Micrófono', error);
+        return;
+      }
+    } else {
+      microphoneStream?.getTracks().forEach((track) => track.stop());
+      microphoneStream = null;
+      micOn = false;
     }
+
+    syncMediaView();
+  });
+
+  document.getElementById('createRoomBtn').addEventListener('click', () => joinRoom(makeRoomCode()));
+  document.getElementById('joinRoomBtn').addEventListener('click', () => joinRoom(document.getElementById('callRoomCode').value));
+  document.getElementById('copyRoomBtn').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('callRoomCode').value);
+      setCallStatus('Código copiado. Envíalo a la otra persona.');
+    } catch {
+      const input = document.getElementById('callRoomCode');
+      input.focus();
+      input.select();
+      setCallStatus('Seleccioné el código; cópialo para compartirlo.');
+    }
+  });
+  document.getElementById('leaveRoomBtn').addEventListener('click', () => leaveRoom());
+  document.getElementById('enableCallAudioBtn').addEventListener('click', async () => {
+    try {
+      await document.getElementById('remoteAudio').play();
+      document.getElementById('enableCallAudioBtn').classList.add('hidden');
+      setCallStatus('Audio de llamada activo.', 'connected');
+    } catch {
+      setCallStatus('El navegador no permitió iniciar el audio. Revisa sus permisos de sonido.', 'error');
+    }
+  });
+  document.getElementById('callRoomCode').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') joinRoom(document.getElementById('callRoomCode').value);
   });
 }
 
@@ -1243,6 +1562,10 @@ function setupEvents() {
 
   document.querySelectorAll('#roleViewSwitch .scope-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (roomCode && btn.dataset.role !== state.viewerRole) {
+        setCallStatus('Para cambiar de rol, sal primero de la sala y vuelve a entrar con el rol correcto.', 'error');
+        return;
+      }
       state.viewerRole = btn.dataset.role;
       saveState();
       renderAll();

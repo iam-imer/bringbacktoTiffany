@@ -62,17 +62,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .workspace-grid { grid-template-columns: minmax(290px, 340px) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .app-shell.student-view .workspace-grid,
 .app-shell.teacher-view .workspace-grid { grid-template-columns: minmax(290px, 340px) minmax(0, 1fr); }
-.app-shell.student-view .video-controls { display: none; }
 .app-shell.student-view .timer-pill { display: none; }
-.app-shell.student-view #micBadge { display: none; }
-.video-panel { display: flex; flex-direction: column; min-width: 0; height: 100%; }
-.video-stack { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: space-between; gap: 24px; min-height: 0; padding: 12px; }
+.video-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.video-stack { display: flex; flex: 0 0 auto; flex-direction: column; gap: 16px; min-height: 0; padding: 12px; }
 .video-card { flex: 0 0 auto; width: 100%; aspect-ratio: 16 / 10; min-width: 0; min-height: 0; }
 .video-stage { min-height: 0; }
 .video-card .presence-status { font-size: 11px; }
 .video-card .name-chip { max-width: 100%; font-size: 10px; }
-.video-controls { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px 12px; }
+.video-controls { position: sticky; bottom: 0; z-index: 4; flex: 0 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 12px 12px; background: var(--bg-surface); }
 .control-pill { min-width: 0; min-height: 40px; white-space: nowrap; }
+.call-room-controls { display: grid; flex: 0 0 auto; gap: 7px; padding: 0 12px 12px; }
+.call-room-controls > label { color: var(--text-secondary); font-size: 11px; font-weight: 700; }
+.call-room-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.call-room-row input { grid-column: 1 / -1; min-width: 0; width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #cbd6db; border-radius: 9px; background: #fff; color: var(--text-primary); font: inherit; font-size: 12px; letter-spacing: .07em; text-transform: uppercase; }
+.call-room-row .control-pill { min-height: 38px; padding: 7px 10px; font-size: 11px; }
+.call-status { min-height: 16px; margin: 0; color: var(--text-secondary); font-size: 11px; line-height: 1.4; }
+.call-status[data-state="error"] { color: #b42318; }
+.call-status[data-state="connected"] { color: #176b3a; }
 .app-shell.student-view .progress-widget,
 .app-shell.student-view .complete-btn { display: none; }
 .app-shell.student-view .mesa-panel { width: 100%; min-height: calc(100vh - 146px); }
